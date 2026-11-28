@@ -1,0 +1,222 @@
+# STORMTRACK : SISTEM ESTIMASI KEDATANGAN BADAI DARI SUARA PETIR
+
+# MENGHITUNG KECEPATAN RAMBAT SUARA
+
+def hitung_kecepatan_suara(suhu):
+    kecepatan = 331 + (0.6 * suhu)
+    return kecepatan
+
+
+# MENGHITUNG JARAK PETIR
+
+def hitung_jarak_petir(kecepatan, selang_detik):
+    jarak = kecepatan * selang_detik
+    return jarak
+
+
+# MENGUBAH JAM MENJADI MENIT
+
+def ubah_jam_ke_menit(jam):
+    bagian = jam.split(":")
+    jam_angka = int(bagian[0])
+    menit_angka = int(bagian[1])
+
+    total_menit = (jam_angka * 60) + menit_angka
+    return total_menit
+
+
+# MENGHITUNG KECEPATAN PERUBAHAN JARAK
+
+def hitung_kecepatan_badai(
+    jarak_awal, jarak_akhir, selang_waktu):
+
+    kecepatan = (jarak_awal - jarak_akhir) / selang_waktu
+    return kecepatan
+
+
+# MENGANALISIS ARAH PERGERAKAN
+
+def analisis_pergerakan(jarak_awal, jarak_akhir):
+
+    if jarak_akhir < jarak_awal:
+        arah = "BADAI MENDEKAT"
+
+    elif jarak_akhir > jarak_awal:
+        arah = "BADAI MENJAUH"
+
+    else:
+        arah = "JARAK RELATIF TETAP"
+
+    return arah
+
+
+# MENGHITUNG PERKIRAAN WAKTU TIBA
+
+def hitung_perkiraan_tiba(jarak, kecepatan):
+    waktu = jarak / kecepatan
+    return waktu
+
+
+# MENAMPILKAN HASIL
+
+def tampilkan_hasil(data, kecepatan_suara,
+                    kecepatan_badai, arah, perkiraan_tiba):
+
+    print("\n" + "=" * 60)
+    print("             HASIL ANALISIS PERGERAKAN BADAI")
+    print("=" * 60)
+
+    print(f"Kecepatan rambat suara : {kecepatan_suara:.2f} m/s")
+
+    print("\nTABEL HASIL PENGAMATAN")
+    print("-" * 60)
+    print(f"{'No':<5}{'Jam':<12}{'Selang (s)':<15}{'Jarak (m)':<15}")
+    print("-" * 60)
+
+    for i in range(len(data)):
+        print(
+            f"{i+1:<5}"
+            f"{data[i]['jam']:<12}"
+            f"{data[i]['selang']:<15.2f}"
+            f"{data[i]['jarak']:<15.2f}"
+        )
+
+    print("-" * 60)
+
+    print(f"\nArah pergerakan : {arah}")
+    print(f"Kecepatan perubahan jarak : {abs(kecepatan_badai):.2f} m/s")
+    print(f"Kecepatan dalam km/jam : {abs(kecepatan_badai) * 3.6:.2f} km/jam")
+
+    if arah == "BADAI MENDEKAT":
+        menit = perkiraan_tiba / 60
+        print(f"Perkiraan waktu tiba : {menit:.2f} menit")
+
+    elif arah == "BADAI MENJAUH":
+        print("Perkiraan waktu tiba : Tidak tersedia (badai menjauh)")
+
+    else:
+        print("Perkiraan waktu tiba : Tidak dapat ditentukan")
+
+
+
+
+# PROGRAM UTAMA
+
+def main():
+
+    print("       KALKULATOR ESTIMASI KEDATANGAN BADAI")
+    print("             BERDASARKAN SUARA PETIR")
+
+    # INPUT SUHU
+
+    suhu = float(input("\nMasukkan suhu udara (C): "))
+
+    # INPUT JUMLAH PENGAMATAN
+
+    jumlah = int(input("Masukkan jumlah pengamatan (minimal 2): "))
+
+    while jumlah < 2:
+        print("Pengamatan minimal harus 2 kali!")
+        jumlah = int(input("Masukkan jumlah pengamatan: "))
+
+    # PROSES KECEPATAN SUARA
+
+    kecepatan_suara = hitung_kecepatan_suara(suhu)
+
+    print(f"\nKecepatan suara = {kecepatan_suara:.2f} m/s")
+
+    # INPUT DAN PROSES SETIAP PENGAMATAN
+
+    data = []
+
+    for i in range(jumlah):
+
+        print(f"\nPENGAMATAN KE-{i+1}")
+
+        # Input jam pengamatan
+        while True:
+            jam = input("Masukkan jam (HH:MM): ")
+
+            try:
+                waktu = ubah_jam_ke_menit(jam)
+
+                if not (0 <= waktu < 1440):
+                    print("Jam harus antara 00:00 sampai 23:59!")
+                    continue
+
+                if i > 0 and waktu <= data[-1]["waktu"]:
+                    print("Jam harus lebih besar dari pengamatan sebelumnya!")
+                    continue
+
+                break
+
+            except (ValueError, IndexError):
+                print("Format jam salah! Gunakan HH:MM.")
+
+        # Input selang petir dan guntur
+        selang = float(
+            input("Selang waktu petir dan guntur (detik): ")
+        )
+
+        while selang <= 0:
+            print("Selang waktu harus lebih dari 0!")
+            selang = float(
+                input("Masukkan kembali selang waktu (detik): ")
+            )
+
+        # Hitung jarak petir
+        jarak = hitung_jarak_petir(kecepatan_suara, selang)
+
+        # Simpan data pengamatan
+        data.append({
+            "jam": jam,
+            "waktu": waktu,
+            "selang": selang,
+            "jarak": jarak
+        })
+
+        print(f"Jarak petir = {jarak:.2f} meter")
+
+    # MENGAMBIL DATA AWAL DAN AKHIR
+
+    jarak_awal = data[0]["jarak"]
+    jarak_akhir = data[-1]["jarak"]
+
+    waktu_awal = data[0]["waktu"]
+    waktu_akhir = data[-1]["waktu"]
+
+    # Mengubah selang waktu menjadi detik
+    selang_waktu = (waktu_akhir - waktu_awal) * 60
+
+    # MENGHITUNG KECEPATAN BADAI
+    kecepatan_badai = hitung_kecepatan_badai(
+        jarak_awal,
+        jarak_akhir,
+        selang_waktu
+    )
+
+    # MENGANALISIS ARAH BADAI
+    arah = analisis_pergerakan(jarak_awal, jarak_akhir)
+
+    # MENGHITUNG PERKIRAAN KEDATANGAN
+    if arah == "BADAI MENDEKAT":
+        perkiraan_tiba = hitung_perkiraan_tiba(
+            jarak_akhir,
+            kecepatan_badai
+        )
+    else:
+        perkiraan_tiba = None
+
+    # MENAMPILKAN HASIL
+    tampilkan_hasil(
+        data,
+        kecepatan_suara,
+        kecepatan_badai,
+        arah,
+        perkiraan_tiba
+    )
+
+
+# MENJALANKAN PROGRAM UTAMA
+
+main()
